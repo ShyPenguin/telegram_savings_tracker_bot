@@ -2,6 +2,7 @@ from datetime import datetime
 
 from gs_savings_tracker.models import Savings
 
+
 def filter_by_date(data: list[Savings], start_date: datetime, end_date: datetime) -> list[Savings]:
     """
     Filters the data by a specific date.
@@ -9,10 +10,7 @@ def filter_by_date(data: list[Savings], start_date: datetime, end_date: datetime
     filtered_data = []
     
     try:
-        for idx, row in enumerate(data):
-            if idx == 0: 
-                filtered_data.append(row)
-                continue # skips header
+        for row in data:
             date_str = row.date
             date = datetime.strptime(date_str, "%m/%d/%Y")
             if date < start_date:
@@ -20,16 +18,17 @@ def filter_by_date(data: list[Savings], start_date: datetime, end_date: datetime
             if date > end_date:
                 continue
             filtered_data.append(row)
-    except Exception as e:
-        print(f"Error filtering by date: {e}")
+    except Exception:
+        print("Error filtering by date.")
 
     return filtered_data
 
+# Swapped Head and Tail
 def list_head(data: list[Savings], num: int) -> list[Savings]:
-    return data[-num:]
+    return data[:num]
     
 def list_tail(data: list[Savings], num: int) -> list[Savings]:
-    return data[:num]
+    return data[-num:]
 
 def filter_items(
     data: list[Savings],
@@ -59,7 +58,7 @@ def filter_by_purchase(data: list[Savings], positive=True) -> list[Savings]:
                 filtered_data.append(row)
             elif not positive and amount < 0:
                 filtered_data.append(row)
-    except Exception as e:
-        print(f"Error filtering by purchase: {e}")
+    except Exception:
+        print("Error filtering by purchase.")
 
     return filtered_data

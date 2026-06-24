@@ -1,11 +1,14 @@
+from datetime import datetime
 import os
 from abc import ABC
 from dotenv import load_dotenv
+import googleapiclient
 from utils.index import extract_google_doc_id
 from google.oauth2.service_account import Credentials
 from googleapiclient.discovery import build
 from .helpers import summarize_items
 from gs_savings_tracker.models import Savings, Worksheet, ActiveWorksheet
+from .helpers import filter_items, summarize_items, list_head, list_tail, summarize_items
 
 env_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), '.env')
 load_dotenv(env_path)
@@ -23,7 +26,14 @@ class SheetManager(ABC):
         if self._active_worksheet.has_cache() is False:
             worksheets = self._get_worksheets()
             self._active_worksheet.set(title=worksheets[0].title, id=worksheets[0].id)
-
+    def _get_id(self):
+        if os.getenv("SPREADSHEET_ID"):
+            print("Using SPREADSHEET_ID from environment variable.")
+            return os.getenv("SPREADSHEET_ID")
+        else:
+            print("Extracting spreadsheet ID from SPREADSHEET_URL environment variable.")
+            return extract_google_doc_id(os.getenv("SPREADSHEET_URL") or "")
+        
     def _get_credentials(self):
         creds = Credentials.from_service_account_file(
             filename=self.credentials_path,
@@ -38,8 +48,10 @@ class SheetManager(ABC):
     def set_active_worksheet(self, title) -> None:
         target_worksheet = self._get_worksheet_by_title(title)
         print(f"Setting active worksheet to {title}...")
-        self._active_worksheet.set(title=target_worksheet.title, id=target_worksheet.id)
-    
+        self._active_worksheet.title = target_worksheet.title
+        self._active_worksheet.id = target_worksheet.id
+        self._active_worksheet.save()
+        
     def get_worksheets_title(self) -> list[str]:
         worksheets = self._get_worksheets()
         
@@ -53,11 +65,17 @@ class SheetManager(ABC):
             
         return worksheets_titles
     
-    def read_worksheet(self) -> list[Savings]:
+    def read_worksheet(self, head:int=None, tail:int=None, 
+                   start_date:datetime=None, end_date:datetime=None) -> list[Savings]:
+        
         self._get_worksheet_by_title(self._active_worksheet.title)
-        result = self.spreadsheets_api.values().get(
-            spreadsheetId=self.spreadsheet_id, range=self._active_worksheet.title
-        ).execute()
+        try:
+            result = self.spreadsheets_api.values().get(
+                spreadsheetId=self.spreadsheet_id, range=self._active_worksheet.title
+            ).execute()
+        except Exception as e:
+            print(f"Error occurred while reading worksheet: {e}")
+            return  
         values = result.get("values", [])
         new_values = []  # Create a new list to store filtered rows
         
@@ -74,9 +92,15 @@ class SheetManager(ABC):
             if has_content:
                 item = Savings(i, row[0], row[1], row[2])
                 new_values.append(item)
-                
+        if start_date is not None:
+            new_values = filter_items(new_values, start_date, end_date)
+        if head is not None:
+            new_values = list_head(new_values, num=head)
+        if tail is not None:
+            new_values = list_tail(new_values, num=tail)
+            
         return new_values
-        
+  
     def add_worksheet(self, title: str) -> str:
         request = {
             "requests": [
@@ -146,50 +170,7 @@ class SheetManager(ABC):
             spreadsheetId=self.spreadsheet_id,
             body=request
         ).execute()
-
-# Depreciated we use initialize worksheet
-    def _set_header_row(self, worksheet_title):
-        values = [
-            ["Date", "Amount", "Notes", "Total"]
-        ]
-
-        self.spreadsheets_api.values().update(
-            spreadsheetId=self.spreadsheet_id,
-            range=f"{worksheet_title}!A1",
-            valueInputOption="RAW",
-            body={"values": values}
-        ).execute()
-
-# Depreciated we use initialize worksheet
-    def _format_column_as_peso(self, sheet_id):
-        request = {
-            "requests": [
-                {
-                    "repeatCell": {
-                        "range": {
-                            "sheetId": sheet_id,
-                            "startColumnIndex": 1,  # Column B (0-based index)
-                            "endColumnIndex": 2
-                        },
-                        "cell": {
-                            "userEnteredFormat": {
-                                "numberFormat": {
-                                    "type": "CURRENCY",
-                                    "pattern": "₱#,##0.00"
-                                }
-                            }
-                        },
-                        "fields": "userEnteredFormat.numberFormat"
-                    }
-                }
-            ]
-        }
-
-        self.spreadsheets_api.batchUpdate(
-            spreadsheetId=self.spreadsheet_id,
-            body=request
-        ).execute()
-       
+           
     def delete_worksheet(self, title: str) -> None:
         worksheet = self._get_worksheet_by_title(title)
         
@@ -233,14 +214,20 @@ class SheetManager(ABC):
         return filtered_worksheets[0]
 
     def _get_worksheets(self) -> list[Worksheet]:
-        spreadsheet = (
-            self.spreadsheets_api
-            .get(spreadsheetId=self.spreadsheet_id)
-            .execute()
-        )
+        try:
+            spreadsheet = (
+                self.spreadsheets_api
+                .get(spreadsheetId=self.spreadsheet_id)
+                .execute()
+            )
+        except googleapiclient.errors.HttpError as e:
+            print(f"Error occurred while fetching spreadsheet data: {e}")
+            exit(1)
         
         
         return list(map(lambda sheet: Worksheet(title=sheet["properties"]["title"], 
                                                 id=sheet["properties"]["sheetId"]), 
                         spreadsheet["sheets"]))
+      
+
       

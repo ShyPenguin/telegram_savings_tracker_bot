@@ -13,8 +13,8 @@ def sum_data(data: list[Savings]) -> int:
             amount_str = row.amount
             amount = float(amount_str.replace(",", "").replace("₱", ""))
             total += amount
-    except Exception as e:
-        print(f"Error summing data: {e}")
+    except Exception:
+        print("Error summing data.")
 
     return total
 
