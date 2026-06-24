@@ -11,12 +11,14 @@ The bot allows you to:
 - Switch active worksheets
 - Generate summaries
 - Filter entries by date
+- Use LLM for commands
 
 Built with:
 
 - Python
 - python-telegram-bot
 - Google Sheets API
+- Google GenAI (for LLM)
 
 ## Features
 
@@ -37,6 +39,12 @@ Built with:
 
 - Worksheet summaries
 - Data filtering
+
+### LLM
+
+- read items
+- append items
+- summarize worksheet
 
 ## Projects Structure
 
