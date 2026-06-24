@@ -192,9 +192,7 @@ Savings tracker bot is running...
 
 - `/items_add <amount> <note>` - adds a transaction (item) i.e. `/items_add -250 groceries`
 - `/items_delete <id>` - deletes a transaction (item) i.e. `/items_delete 2`
-- `/items_get` lists items i.e. `/items_get`
-- `/items_get head=<head>` lists the latest items i.e. `/latest_items head=5` lists the latest 5 items
-- `/items_get tail=tail` lists the first items i.e. `/latests_items tail=5` lists the fist 5 items that inserted in the worksheet
+- `/items_get [tail=<tail>] [head=<head>]  [month=<start,end>] [day=<start,end>] [year=<start,end>]`- Lists items
 
 ### Worksheet Commands
 
@@ -204,11 +202,9 @@ Savings tracker bot is running...
 
 ### Active Worksheet Commands
 
-- `/active_worksheet` - displays the name of the active worksheet
-- `/active_worksheet <title>` - change active worksheet i.e. `/active_worksheet Gcash2`
-- `/summary` - summarizes the active worksheet
-- `/filter start_day=<d> start_month=<m> start_year=<y> end_day=<d> end_month=<m> end_year=<y>` - summarizes the worksheet filtered on the starting date and end month
-  i.e. `/filter start_day=1 start_month=5 start_year=2026 end_day=30 end_month=5 end_year=2026`
+- `/sheet` - displays the name of the active worksheet
+- `/sheet <title>` - change active worksheet i.e. `/sheet Gcash2`
+- `/summary [month=<start,end>] [day=<start,end>] [year=<start,end>]` - Filter and Summarizes the active worksheet
 
 ## Environment Variables
 
@@ -228,4 +224,4 @@ Place your Google Service Account at:
 - Item refer to transaction
 - Item with negative amount is an expense
 - Worksheet refers to the sheet inside the spreadsheet file
-- summary and filter only works on the active worksheet
+- summary only works on the active worksheet
