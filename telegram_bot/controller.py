@@ -2,13 +2,22 @@ from telegram import Update
 from telegram.constants import ParseMode
 from telegram.ext import ContextTypes
 from datetime import datetime
+
+
+from config import NO_RESPONSE
 from utils.errors import ValidationError
+
 from .helpers import parse_filter_args, parse_items_get_args, check_has_date
+
 from gs_savings_tracker import SpreadSheetService
 
-class SpreadSheetController:
+from llm.service import LlmService
+from google.genai import types, errors as google_errors
+
+class TelegramController:
     def __init__(self):
         self.spreadsheet_service = SpreadSheetService()
+        self.llm_service = LlmService(spreadsheet_service=self.spreadsheet_service)
         
     async def help(_, update:Update, _c: ContextTypes.DEFAULT_TYPE) -> None:
         message = "Available commands:\n\n" 
@@ -248,5 +257,46 @@ class SpreadSheetController:
         
         await update.message.reply_text(f"Active worksheet changed to: {self.spreadsheet_service.get_active_worksheet().title}")
         
-
+    async def chat(self, update:Update, _: ContextTypes.DEFAULT_TYPE)-> None:
+        print(f"NO_RESPONSE: {NO_RESPONSE}")
+        chat_id = update.effective_chat.id
+        print("Received LLM chat request for chat_id=%s.", chat_id)
+        
+        user_prompt = update.message.text
+        contents = self.llm_service._get_request_contents(
+            chat_id,
+            types.Content(
+                role="user",
+                parts=[types.Part(text=user_prompt)],
+            ),
+        )
+        
+        for i in range(10):
+            try:
+                response = self.llm_service.generate_content(chat_id=chat_id, contents=contents)
+            except google_errors.ServerError as e:
+                print(f"Error in generating content: {e}")
+                await update.message.reply_text(f"Error in generating content: {e.message}")
+                return
+            if response is not None:
+                self.llm_service._store_conversation(chat_id, contents)
+                if response == "":
+                    print("NO_RESPONSE enabled; skipping Telegram response for chat_id=%s.", chat_id)
+                    return
+                print("Sending LLM response to Telegram for chat_id=%s.", chat_id)
+                try:
+                    await update.message.reply_text(
+                        response,
+                        parse_mode=ParseMode.HTML
+                    )
+                except Exception as e:
+                    print("Failed to send LLM response for chat_id=%s.", chat_id)
+                return
+            if i == 9:
+                self.llm_service._store_conversation(chat_id, contents)
+                print("LLM response generation failed after retries for chat_id=%s.", chat_id)
+                if not NO_RESPONSE:
+                    await update.message.reply_text("Something went wrong")
+                return
+            print("LLM function-call loop continuing for chat_id=%s attempt=%s.", chat_id, i + 1)
         

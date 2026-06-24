@@ -190,21 +190,64 @@ Savings tracker bot is running...
 
 ### Item Commands
 
-- `/items_add <amount> <note>` - adds a transaction (item) i.e. `/items_add -250 groceries`
-- `/items_delete <id>` - deletes a transaction (item) i.e. `/items_delete 2`
-- `/items_get [tail=<tail>] [head=<head>]  [month=<start,end>] [day=<start,end>] [year=<start,end>]`- Lists items
+| Command                                                                                     | Alias | Description                                                                                       |
+| ------------------------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------- |
+| `/items_add <amount> <note> [date=<mm/dd/yyyy>]`                                            | `/ia` | Add an entry to the active worksheet. Positive amounts are income; negative amounts are expenses. |
+| `/items_get [head=<n>] [tail=<n>] [month=<start,end>] [day=<start,end>] [year=<start,end>]` | `/ig` | List entries. Defaults to the latest 10 entries.                                                  |
+| `/items_delete <id>`                                                                        | `/id` | Delete an entry by the ID shown in `/items_get`.                                                  |
+
+Examples:
+
+```text
+/ia 1000 salary
+/ia -250 groceries
+/ia -120 coffee date=05/31/2026
+/ig
+/ig tail=20
+/ig head=5
+/ig month=5 year=2026
+/ig month=5,6 year=2026
+/id 4
+```
+
+Short filter aliases are also supported:
+
+```text
+/ig t=20
+/ig h=5
+/ig m=5 y=2026
+/ig d=1,15 m=5,6 y=2026,2027
+```
 
 ### Worksheet Commands
 
-- `/worksheets_add <title>` - adds a worksheet i.e. `/worksheet_add GCash2`
-- `/worksheets_delete <title>` - deletes an existing worksheet (can't delete an active worksheet) i.e. `/worksheets_delete Paypal2`
-- `/worksheets_get` - lists all worksheets
+| Command                      | Alias | Description                                                      |
+| ---------------------------- | ----- | ---------------------------------------------------------------- |
+| `/worksheets_add <title>`    | `/wa` | adds a worksheet                                                 |
+| `/worksheets_delete <title>` | `/wd` | deletes an existing worksheet (can't delete an active worksheet) |
+| `/worksheets_get`            | `/wg` | lists all worksheets                                             |
+
+Examples:
+
+```text
+/wa Temporary
+/wd Temporary
+/wg
+```
 
 ### Active Worksheet Commands
 
-- `/sheet` - displays the name of the active worksheet
-- `/sheet <title>` - change active worksheet i.e. `/sheet Gcash2`
-- `/summary [month=<start,end>] [day=<start,end>] [year=<start,end>]` - Filter and Summarizes the active worksheet
+| Command                                                             | Alias  | Description                                                   |
+| ------------------------------------------------------------------- | ------ | ------------------------------------------------------------- |
+| `/sheet [title]`                                                    | `/s`   | Show the active worksheet, or switch to a worksheet by title. |
+| `/summary [month=<start,end>] [day=<start,end>] [year=<start,end>]` | `/sum` | Summarize the active worksheet, optionally filtered by date.  |
+
+```text
+/sheet
+/sheet May_2026
+/summary month=5 year=2026
+/sum m=5,6 y=2026
+```
 
 ## Environment Variables
 
@@ -218,6 +261,19 @@ SPREADSHEET_URL=your_spreadsheet_url
 Place your Google Service Account at:
 
 - `auth/service_credentials.json`
+
+### Help And AI
+
+| Command          | Alias | Description                          |
+| ---------------- | ----- | ------------------------------------ |
+| `/help`          | `/h`  | Show available commands in Telegram. |
+| `/llm <message>` | `/l`  | Talk to the LLM controller           |
+
+add a Gemini API key to `.env`.
+
+```env
+GEMINI_API_KEY=your_gemini_api_key
+```
 
 ## Notes
 
